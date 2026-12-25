@@ -4,7 +4,7 @@ FROM ghcr.io/puppeteer/puppeteer:26.3.0
 
 USER root
 WORKDIR /app
-COPY package.json package-lock.json ./
+COPY package.json package-lock.json tsconfig.json ./
 COPY apps/web/package.json ./apps/web/
 COPY packages/core/package.json ./packages/core/
 COPY packages/database/package.json ./packages/database/
