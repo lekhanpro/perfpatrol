@@ -88,7 +88,8 @@ await scheduleQueue.upsertJobScheduler(
 // ─── Graceful Shutdown ───────────────────────────────────────────
 let stopping = false;
 async function shutdown(): Promise<void> {
-    if (stopping) return;
+    // Running audits are finished first. A second signal stops at once.
+    if (stopping) process.exit(1);
     stopping = true;
     console.log('Shutting down worker...');
     await Promise.all([auditWorker.close(), scheduleWorker.close()]);
