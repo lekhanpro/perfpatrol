@@ -50,7 +50,7 @@ jobs:
         run: docker compose up -d --build
       - name: Refuses requests without the password
         run: |
-          status=$(curl -s -o /dev/null -w '%{http_code}' --retry 10 --retry-delay 2 --retry-connrefused http://localhost:3000/dashboard)
+          status=$(curl -s -o /dev/null -w '%{http_code}' --retry 10 --retry-delay 2 --retry-all-errors http://localhost:3000/dashboard)
           test "$status" = 401
       - name: Audits a page
         run: |
