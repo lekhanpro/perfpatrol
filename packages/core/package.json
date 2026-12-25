@@ -1,0 +1,19 @@
+{
+    "name": "@perf-patrol/core",
+    "version": "1.0.0",
+    "private": true,
+    "main": "./src/index.ts",
+    "types": "./src/index.ts",
+    "scripts": {
+        "typecheck": "tsc --noEmit"
+    },
+    "dependencies": {
+        "@perf-patrol/database": "*",
+        "bullmq": "^6.9.2",
+        "ioredis": "^6.2.0"
+    },
+    "devDependencies": {
+        "@types/node": "^24.19.5",
+        "typescript": "^6.0.3"
+    }
+}

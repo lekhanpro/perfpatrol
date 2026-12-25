@@ -40,16 +40,27 @@
     "db:seed": "npm run seed --workspace=packages/database",
     "db:studio": "npm run studio --workspace=packages/database",
     "worker:dev": "npm run dev --workspace=packages/worker",
-    "worker:build": "npm run build --workspace=packages/worker",
     "worker:start": "npm run start --workspace=packages/worker",
-    "docker:up": "docker-compose up -d",
-    "docker:down": "docker-compose down",
-    "docker:build": "docker-compose build",
-    "clean": "rm -rf node_modules apps/*/node_modules packages/*/node_modules apps/*/.next packages/*/dist",
-    "preinstall": "npx only-allow npm"
+    "docker:up": "docker compose up -d",
+    "docker:down": "docker compose down",
+    "docker:build": "docker compose build",
+    "clean": "rm -rf node_modules apps/*/node_modules packages/*/node_modules apps/*/.next packages/database/generated",
+    "postinstall": "npm run db:generate",
+    "typecheck": "npm run typecheck --workspaces --if-present",
+    "test": "vitest run",
+    "db:deploy": "npm run deploy --workspace=packages/database"
   },
   "engines": {
-    "node": ">=18.0.0",
-    "npm": ">=9.0.0"
+    "node": ">=22.19.0",
+    "npm": ">=10.0.0"
+  },
+  "devDependencies": {
+    "vitest": "^5.1.2"
+  },
+  "overrides": {
+    "@prisma/config": {
+      "effect": "^3.22.1"
+    },
+    "mysql2": "^3.24.7"
   }
 }

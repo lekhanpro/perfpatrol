@@ -45,3 +45,7 @@ docker-compose.override.yml
 *.log
 .turbo/
 .vercel/
+
+# Generated
+packages/database/generated/
+next-env.d.ts
