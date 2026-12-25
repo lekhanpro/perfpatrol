@@ -4,7 +4,7 @@ import {
 } from '@perf-patrol/core';
 import { getPrisma } from '@perf-patrol/database';
 import { startGuardProxy } from './guard-proxy';
-import { runLighthouse } from './lighthouse';
+import { runLighthouseInProcess } from './lighthouse-process';
 import { failAudit, processAudit } from './process-audit';
 import { queueDueProjects } from './schedule';
 
@@ -30,7 +30,7 @@ const auditWorker = new Worker<AuditJobData>(
     async (job) => {
         const isLastAttempt = job.attemptsMade + 1 >= (job.opts.attempts ?? 1);
         return processAudit(db, job.data.auditId, isLastAttempt, (url) =>
-            runLighthouse(url, {
+            runLighthouseInProcess(url, {
                 proxyPort: proxy.port,
                 timeoutMs: AUDIT_TIMEOUT,
                 guard,
