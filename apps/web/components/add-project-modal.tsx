@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from 'react';
+import { useRouter } from 'next/navigation';
 import { Button } from '@/components/ui/button';
 import {
     Dialog, DialogContent, DialogDescription,
@@ -12,50 +13,45 @@ import {
     Select, SelectContent, SelectItem, SelectTrigger, SelectValue,
 } from '@/components/ui/select';
 import { Plus, Loader2, Zap } from 'lucide-react';
+import { sendRequest } from '@/lib/send-request';
 
 export function AddProjectModal() {
     const [open, setOpen] = useState(false);
     const [isLoading, setIsLoading] = useState(false);
+    const [error, setError] = useState<string | null>(null);
+    const router = useRouter();
 
     async function onSubmit(event: React.FormEvent<HTMLFormElement>) {
         event.preventDefault();
         setIsLoading(true);
 
         const formData = new FormData(event.currentTarget);
-        const data = {
-            name: formData.get('name') as string,
-            url: formData.get('url') as string,
-            frequency: formData.get('frequency') as string,
-        };
+        const message = await sendRequest('POST', '/api/scan', {
+            projectId: 'new',
+            url: formData.get('url'),
+            name: formData.get('name'),
+            frequency: formData.get('frequency'),
+        });
 
-        try {
-            const res = await fetch('/api/scan', {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({
-                    url: data.url,
-                    projectId: 'new',
-                    name: data.name,
-                    frequency: data.frequency
-                }),
-            });
-
-            if (!res.ok) throw new Error('Failed to create project');
-
+        setError(message);
+        setIsLoading(false);
+        if (!message) {
             setOpen(false);
-        } catch (error) {
-            console.error('Failed to create project:', error);
-        } finally {
-            setIsLoading(false);
+            router.refresh();
         }
     }
 
+    function onOpenChange(next: boolean) {
+        setOpen(next);
+        setError(null);
+    }
+
     return (
-        <Dialog open={open} onOpenChange={setOpen}>
+        <Dialog open={open} onOpenChange={onOpenChange}>
             <DialogTrigger asChild>
                 <Button
                     size="sm"
-                    className="bg-emerald-600 hover:bg-emerald-500 text-white font-medium shadow-lg shadow-emerald-500/10 transition-all hover:shadow-emerald-500/20 gap-2"
+                    className="bg-emerald-700 hover:bg-emerald-600 text-white font-medium shadow-lg shadow-emerald-500/10 transition-all hover:shadow-emerald-500/20 gap-2"
                 >
                     <Plus className="w-4 h-4" />
                     New Project
@@ -99,7 +95,7 @@ export function AddProjectModal() {
                     <div className="space-y-2">
                         <Label htmlFor="frequency" className="text-slate-300">Scan Frequency</Label>
                         <Select name="frequency" defaultValue="daily">
-                            <SelectTrigger className="bg-slate-950 border-slate-800 text-slate-100">
+                            <SelectTrigger id="frequency" className="bg-slate-950 border-slate-800 text-slate-100">
                                 <SelectValue placeholder="Select frequency" />
                             </SelectTrigger>
                             <SelectContent className="bg-slate-900 border-slate-800 text-slate-100">
@@ -108,6 +104,8 @@ export function AddProjectModal() {
                             </SelectContent>
                         </Select>
                     </div>
+
+                    {error && <p role="alert" className="text-sm text-rose-400">{error}</p>}
 
                     <DialogFooter className="gap-2 pt-2">
                         <Button
@@ -121,7 +119,7 @@ export function AddProjectModal() {
                         <Button
                             type="submit"
                             disabled={isLoading}
-                            className="bg-emerald-600 hover:bg-emerald-500 text-white min-w-[120px]"
+                            className="bg-emerald-700 hover:bg-emerald-600 text-white min-w-[120px]"
                         >
                             {isLoading ? (
                                 <>

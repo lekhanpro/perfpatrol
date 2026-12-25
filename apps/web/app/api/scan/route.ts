@@ -1,85 +1,37 @@
-import { NextResponse } from 'next/server';
-import { Queue } from 'bullmq';
-import { prisma, JobStatus } from '@perf-patrol/database';
+import { parseAllowedHosts } from '@perf-patrol/core';
+import { getPrisma } from '@perf-patrol/database';
+import { denyAccess } from '@/lib/auth';
+import { auditQueue } from '@/lib/queue';
+import { requestScan } from '@/lib/scan';
 
-const REDIS_URL = process.env.REDIS_URL || 'redis://localhost:6379';
+export async function POST(request: Request): Promise<Response> {
+    const denied = denyAccess(request.headers.get('authorization'));
+    if (denied) return denied;
 
-// Lazy queue initialization
-let auditQueue: Queue | null = null;
-function getQueue(): Queue {
-    if (!auditQueue) {
-        auditQueue = new Queue('audit-queue', {
-            connection: { url: REDIS_URL },
-        });
+    // Browsers only send this type across origins after a preflight, which this app
+    // never answers. That stops other sites from using the visitor's credentials.
+    if (!/^application\/json\s*(;|$)/i.test(request.headers.get('content-type') ?? '')) {
+        return Response.json({ error: 'Content-Type must be application/json' }, { status: 415 });
     }
-    return auditQueue;
-}
 
-export async function POST(request: Request) {
+    let body: unknown;
     try {
-        const body = await request.json();
-        let { url, projectId, name, frequency } = body;
+        body = await request.json();
+    } catch {
+        return Response.json({ error: 'Body is not valid JSON' }, { status: 400 });
+    }
 
-        // 1. Validation
-        if (!url || typeof url !== 'string') {
-            return NextResponse.json({ error: 'Missing url' }, { status: 400 });
-        }
-
-        try {
-            new URL(url);
-        } catch {
-            return NextResponse.json({ error: 'Invalid URL' }, { status: 400 });
-        }
-
-        // 2. Handle New Project Creation
-        if (projectId === 'new') {
-            if (!name) name = new URL(url).hostname;
-            const project = await prisma.project.create({
-                data: {
-                    name,
-                    url,
-                    frequency: frequency || 'daily',
-                },
-            });
-            projectId = project.id;
-        }
-
-        if (!projectId) {
-            return NextResponse.json({ error: 'Missing projectId' }, { status: 400 });
-        }
-
-        // 3. Create PENDING audit record
-        const audit = await prisma.auditResult.create({
-            data: {
-                projectId,
-                status: JobStatus.PENDING,
-                // score is unnecessary here, defaults to null
+    try {
+        const result = await requestScan(body, {
+            db: getPrisma(),
+            queue: auditQueue,
+            guard: {
+                allowedPrivateHosts: parseAllowedHosts(process.env.AUDIT_ALLOWED_PRIVATE_HOSTS),
             },
         });
-
-        // 4. Add to Queue with auditId
-        const queue = getQueue();
-        await queue.add('audit', {
-            url,
-            projectId,
-            auditId: audit.id,
-        }, {
-            attempts: 3,
-            backoff: { type: 'exponential', delay: 5000 },
-            removeOnComplete: true,
-        });
-
-        return NextResponse.json({
-            success: true,
-            message: 'Scan queued',
-            auditId: audit.id,
-            projectId,
-        });
+        return Response.json(result.body, { status: result.status });
     } catch (error) {
         console.error('[API] /api/scan error:', error);
-        return NextResponse.json(
-            { error: 'Internal Server Error' },
-            { status: 500 },
-        );
+        return Response.json({ error: 'Internal Server Error' }, { status: 500 });
     }
 }
