@@ -32,7 +32,7 @@ If applicable, add screenshots to help explain the problem.
 ## 🖥️ Environment
 
 - **OS**: [e.g., Windows 11, macOS 14, Ubuntu 22.04]
-- **Node.js**: [e.g., 18.17.0]
+- **Node.js**: [e.g., 24.0.0]
 - **Docker**: [e.g., 24.0.0]
 - **Browser**: [e.g., Chrome 120]
 

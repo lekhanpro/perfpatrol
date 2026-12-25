@@ -11,7 +11,8 @@ function getQueue(): Queue<AuditJobData> {
         const queue = new Queue<AuditJobData>(AUDIT_QUEUE, {
             connection: { url: process.env.REDIS_URL || 'redis://localhost:6379' },
         });
-        queue.on('error', (error) => console.error('[queue]', error.message));
+        queue.on('error', (error: Error & { code?: string }) =>
+            console.error('[queue]', error.message || error.code));
         globalForQueue.auditQueue = queue;
     }
     return globalForQueue.auditQueue;

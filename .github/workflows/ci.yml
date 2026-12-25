@@ -6,72 +6,64 @@ on:
   pull_request:
     branches: [main]
 
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
-  lint-and-build:
-    name: Lint & Build
+  check:
+    name: Check (Node ${{ matrix.node-version }})
     runs-on: ubuntu-latest
-
+    timeout-minutes: 15
     strategy:
+      fail-fast: false
       matrix:
-        node-version: [18, 20]
-
+        node-version: [22, 24]
+    env:
+      PUPPETEER_SKIP_DOWNLOAD: 'true'
+      NEXT_TELEMETRY_DISABLED: '1'
     steps:
-      - name: Checkout code
-        uses: actions/checkout@v4
-
-      - name: Setup Node.js ${{ matrix.node-version }}
-        uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
         with:
           node-version: ${{ matrix.node-version }}
-          cache: 'npm'
+          cache: npm
+      - run: npm ci
+      - run: npm run lint
+      - run: npm run typecheck
+      - run: npm test
+      - run: npm run build
+      - run: npm audit --audit-level=high
 
-      - name: Install dependencies
-        run: npm ci
-
-      - name: Generate Prisma client
-        run: npx prisma generate --schema=packages/database/prisma/schema.prisma
-
-      - name: Lint
-        run: npm run lint
-        continue-on-error: true
-
-      - name: Build web app
-        run: npm run build
-        env:
-          DATABASE_URL: 'postgresql://user:password@localhost:5432/perfpatrol'
-
-      - name: Type check worker
-        run: npm run worker:build
-
-  docker:
-    name: Docker Build
+  stack:
+    name: Docker Compose stack
     runs-on: ubuntu-latest
-    needs: lint-and-build
-
+    timeout-minutes: 20
+    env:
+      PERFPATROL_PASSWORD: ci-only
     steps:
-      - name: Checkout code
-        uses: actions/checkout@v4
-
-      - name: Build worker Docker image
-        run: docker build -f packages/worker/Dockerfile -t perfpatrol-worker .
-
-  security:
-    name: Security Audit
-    runs-on: ubuntu-latest
-
-    steps:
-      - name: Checkout code
-        uses: actions/checkout@v4
-
-      - name: Setup Node.js
-        uses: actions/setup-node@v4
-        with:
-          node-version: 20
-          cache: 'npm'
-
-      - name: Install dependencies
-        run: npm ci
-
-      - name: Run npm audit
-        run: npm audit --audit-level=high
-        continue-on-error: true
+      - uses: actions/checkout@v7
+      - name: Build and start
+        run: docker compose up -d --build
+      - name: Refuses requests without the password
+        run: |
+          status=$(curl -s -o /dev/null -w '%{http_code}' --retry 10 --retry-delay 2 --retry-connrefused http://localhost:3000/dashboard)
+          test "$status" = 401
+      - name: Audits a page
+        run: |
+          curl -fsS -u ci:ci-only http://localhost:3000/dashboard > /dev/null
+          curl -fsS -u ci:ci-only -H 'Content-Type: application/json' \
+            -d '{"projectId": "new", "url": "https://example.com"}' http://localhost:3000/api/scan
+          for _ in $(seq 60); do
+            status=$(docker compose exec -T postgres psql -U perfpatrol -tAc 'select status from audit_results')
+            echo "$status"
+            case "$status" in COMPLETED) exit 0 ;; FAILED) exit 1 ;; esac
+            sleep 5
+          done
+          exit 1
+      - name: Logs
+        if: failure()
+        run: docker compose logs

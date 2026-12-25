@@ -3,10 +3,10 @@
 </p>
 
 <h1 align="center">Perf-Patrol</h1>
-<h3 align="center">Automated Web Performance Monitoring at Scale</h3>
+<h3 align="center">Automated Web Performance Monitoring</h3>
 
 <p align="center">
-  <em>Open-source, self-hosted Google Lighthouse audit platform.<br/>Submit a URL → Queue the job → Get actionable performance insights.</em>
+  <em>Open-source, self-hosted Google Lighthouse audit platform.<br/>Submit a URL → Queue the job → Follow the score over time.</em>
 </p>
 
 <p align="center">
@@ -14,7 +14,7 @@
   <a href="https://github.com/lekhanpro/perfpatrol/blob/main/LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue?style=flat-square" alt="License" /></a>
   <a href="https://github.com/lekhanpro/perfpatrol/stargazers"><img src="https://img.shields.io/github/stars/lekhanpro/perfpatrol?style=flat-square&logo=github&color=yellow" alt="Stars" /></a>
   <a href="https://github.com/lekhanpro/perfpatrol/issues"><img src="https://img.shields.io/github/issues/lekhanpro/perfpatrol?style=flat-square&logo=github" alt="Issues" /></a>
-  <img src="https://img.shields.io/badge/TypeScript-100%25-3178c6?style=flat-square&logo=typescript&logoColor=white" alt="TypeScript" />
+  <img src="https://img.shields.io/badge/TypeScript-3178c6?style=flat-square&logo=typescript&logoColor=white" alt="TypeScript" />
   <img src="https://img.shields.io/badge/Docker-Ready-2496ed?style=flat-square&logo=docker&logoColor=white" alt="Docker" />
   <img src="https://img.shields.io/badge/PRs-Welcome-brightgreen?style=flat-square" alt="PRs Welcome" />
 </p>
@@ -23,8 +23,8 @@
   <a href="#-quick-start">Quick Start</a> •
   <a href="#-features">Features</a> •
   <a href="#%EF%B8%8F-architecture">Architecture</a> •
-  <a href="#-api-reference">API</a> •
-  <a href="#-tech-stack">Stack</a> •
+  <a href="#-api">API</a> •
+  <a href="#-configuration">Configuration</a> •
   <a href="#-contributing">Contributing</a>
 </p>
 
@@ -32,154 +32,125 @@
 
 ## 🎯 What is Perf-Patrol?
 
-**Perf-Patrol** is a self-hosted, distributed web performance monitoring platform. Think of it as your own private **Google PageSpeed Insights** — but automated, scheduled, and with historical trend analysis.
+**Perf-Patrol** is a self-hosted web performance monitor. Add a site, and it runs Google Lighthouse against it daily or weekly and keeps the scores, so you can see how performance changes over time.
 
 ```
-User submits URL → Job queued in Redis → Worker runs Lighthouse → Results saved to PostgreSQL → Dashboard shows trends
+Add a URL → Job queued in Redis → Worker runs Lighthouse → Result saved in PostgreSQL → Dashboard shows the trend
 ```
-
-Unlike one-off audit tools, Perf-Patrol **continuously monitors** your sites and alerts you when performance degrades. It's built with a **microservices architecture** that scales horizontally — add more workers to handle more audits.
-
-### Why Perf-Patrol?
-
-- 🏠 **Self-hosted** — Your data stays on your infrastructure
-- 📈 **Historical trends** — Track performance over weeks and months
-- ⚡ **Distributed** — Scale workers independently based on load
-- 🐳 **One command** — Full Docker Compose stack, zero to running in 2 minutes
-- 🔌 **Extensible** — Clean API for integrations and custom workflows
-
----
 
 ## ✨ Features
 
-<table>
-<tr>
-<td width="50%">
+- **Lighthouse audits**: the performance category, run in headless Chrome. The full JSON report is stored with each audit.
+- **Scheduled scans**: each project is audited again daily or weekly, or at once with **Scan now**.
+- **Dashboard**: average score, the trend over the last 20 audits, recent activity, and the score history of each project.
+- **Job queue**: BullMQ on Redis, with three attempts per audit, exponential backoff and a rate limit. Run more workers to audit more sites.
+- **Password protected**: one shared password covers the dashboard and the API.
+- **Safe targets**: audits cannot reach private networks, including through redirects, page content or DNS (see [Security](#-security)).
 
-### 🔍 Automated Lighthouse Audits
-Run Google Lighthouse audits on any URL with a single API call. Get scores for Performance, Accessibility, Best Practices, and SEO.
-
-</td>
-<td width="50%">
-
-### 📊 Real-Time Dashboard
-Beautiful dark-mode dashboard built with Next.js 14 and Recharts. View performance trends, recent scans, and critical issues at a glance.
-
-</td>
-</tr>
-<tr>
-<td width="50%">
-
-### ⚡ Distributed Job Queue
-BullMQ-powered Redis queue with automatic retries, exponential backoff, and concurrent processing. Scale workers independently.
-
-</td>
-<td width="50%">
-
-### 🐳 One-Command Deployment
-Full Docker Compose stack — PostgreSQL, Redis, Web App, and Worker containers. From zero to running in under 2 minutes.
-
-</td>
-</tr>
-<tr>
-<td width="50%">
-
-### 📈 Historical Trend Analysis
-Track performance over time with interactive charts. Identify regressions, measure improvements, and set baselines.
-
-</td>
-<td width="50%">
-
-### 🔔 Status Monitoring
-Real-time worker health checks, job status tracking (Pending → Processing → Completed), and pass/fail indicators for every audit.
-
-</td>
-</tr>
-</table>
+There are no user accounts, alerts or notifications yet; see the [roadmap](#%EF%B8%8F-roadmap).
 
 ---
 
 ## 🚀 Quick Start
 
-### Prerequisites
-
-| Tool | Version | Required |
-|------|---------|----------|
-| [Docker](https://docker.com) | 20.10+ | ✅ For production |
-| [Docker Compose](https://docs.docker.com/compose/) | 2.0+ | ✅ For production |
-| [Node.js](https://nodejs.org) | 18+ | ✅ For local dev |
-| [npm](https://npmjs.com) | 9+ | ✅ For local dev |
-
-### Option 1: Docker Compose (Recommended)
+### Option 1: Docker Compose
 
 ```bash
-# 1. Clone the repository
 git clone https://github.com/lekhanpro/perfpatrol.git
 cd perfpatrol
-
-# 2. Configure environment
-cp .env.example .env
-
-# 3. Start the entire stack
-docker-compose up -d
-
-# 4. Initialize the database
-docker-compose exec web npx prisma migrate dev --name init
-
-# 5. (Optional) Seed demo data
-docker-compose exec web npx prisma db seed
+cp .env.example .env        # then set PERFPATROL_PASSWORD in .env
+docker compose up -d --build
 ```
 
-**Services started:**
+Open <http://localhost:3000> and sign in with any username and your password. The `migrate` service creates the database tables before the other services start.
 
-| Service | Port | Description |
-|---------|------|-------------|
-| `web` | `3000` | Next.js Dashboard & API |
-| `worker` | — | BullMQ Lighthouse Worker |
-| `postgres` | `5432` | PostgreSQL Database |
-| `redis` | `6379` | Redis Queue |
-
-### Option 2: Local Development
+Optional demo data (three projects, which are then audited on schedule like any other):
 
 ```bash
-# 1. Clone and install
-git clone https://github.com/lekhanpro/perfpatrol.git
-cd perfpatrol
+docker compose run --rm migrate npm run db:seed
+```
+
+PostgreSQL (`5432`) and Redis (`6379`) are published on `127.0.0.1` only.
+
+### Option 2: Local development
+
+Requires Node.js 22.19 or newer. `npm install` also downloads the Chrome build that Puppeteer uses; if your npm version blocks install scripts, run `npx puppeteer browsers install chrome`.
+
+```bash
 npm install
-
-# 2. Start infrastructure
-docker-compose up -d postgres redis
-
-# 3. Configure environment
 cp .env.example .env
+docker compose up -d postgres redis   # or use your own, set in .env
+npm run db:deploy                     # create the tables
+npm run db:seed                       # optional demo data
 
-# 4. Setup database
-npx prisma generate --schema=packages/database/prisma/schema.prisma
-npx prisma migrate dev --schema=packages/database/prisma/schema.prisma --name init
-
-# 5. (Optional) Seed demo data
-npm run db:seed
-
-# 6. Start web app (Terminal 1)
-npm run dev
-
-# 7. Start worker (Terminal 2)
-npm run worker:dev
+npm run dev                           # terminal 1: web app
+npm run worker:dev                    # terminal 2: worker
 ```
 
-### 🔗 Open the Dashboard
+Docker Compose reads the whole file, so set `PERFPATROL_PASSWORD` even if you only start the databases. The `.env` file in the repository root is used by every package.
 
-```
-http://localhost:3000
-```
+### Commands
 
-### 📡 Trigger Your First Scan
+| Command | Description |
+|---------|-------------|
+| `npm test` | Unit and API tests (in-process Postgres; no Redis or Chrome needed) |
+| `npm run lint` | ESLint for the web app |
+| `npm run typecheck` | TypeScript for all packages |
+| `npm run build` / `npm start` | Build and serve the web app |
+| `npm run worker:start` | Run the worker |
+| `npm run db:migrate` | Create a migration after a schema change |
+
+### Upgrading an existing database
+
+Earlier versions had no committed migration. If your tables already exist (from `prisma db push` or your own migration), mark the first one as applied once, before you start the new version:
 
 ```bash
-curl -X POST http://localhost:3000/api/scan \
-  -H "Content-Type: application/json" \
-  -d '{"url": "https://example.com", "projectId": "new", "name": "Example Site"}'
+docker compose run --rm migrate npm exec -w packages/database -- prisma migrate resolve --applied 20261225000000_init
 ```
+
+---
+
+## 📡 API
+
+Every request needs the password as HTTP Basic credentials. Errors are returned as `{"error": "..."}`.
+
+### `POST /api/scan`
+
+Queues an audit. The `Content-Type` must be `application/json`.
+
+```bash
+curl -u admin:YOUR_PASSWORD -X POST http://localhost:3000/api/scan \
+  -H "Content-Type: application/json" \
+  -d '{"projectId": "new", "url": "https://example.com", "name": "Example Site"}'
+```
+
+| Field | Required | Description |
+|-------|----------|-------------|
+| `projectId` | ✅ | An existing project ID, or `"new"` to create a project |
+| `url` | for new projects | URL to audit. For an existing project, leave it out or send the project's own URL |
+| `name` | ❌ | Name of the new project (default: the host name) |
+| `frequency` | ❌ | `"daily"` (default) or `"weekly"`, for new projects |
+
+```json
+{
+    "success": true,
+    "message": "Scan queued",
+    "auditId": "6e523952-c783-4f0b-ae30-62e7f672d4d7",
+    "projectId": "77bd4f25-eefc-44d6-9c00-8e5260a0e6d5"
+}
+```
+
+| Status | Meaning |
+|--------|---------|
+| `400` | Invalid field, unresolvable host, or a target that is not public |
+| `401` | Missing or wrong password |
+| `404` | Unknown project |
+| `415` | `Content-Type` is not JSON |
+| `503` | The queue is unavailable (nothing was saved), or no password is configured |
+
+### `DELETE /api/projects/:id`
+
+Deletes a project and all its audits. Returns `204`, or `404` if it does not exist.
 
 ---
 
@@ -192,9 +163,9 @@ graph TB
         API_Client["API Client / cURL"]
     end
 
-    subgraph WebApp["🌐 Web App (Next.js 14)"]
+    subgraph WebApp["🌐 Web App (Next.js)"]
         Dashboard["Dashboard UI<br/>React + Recharts"]
-        API["REST API<br/>/api/scan"]
+        API["REST API<br/>/api/scan, /api/projects"]
         ServerActions["Server Components<br/>Prisma Queries"]
     end
 
@@ -240,225 +211,57 @@ graph TB
     style Storage fill:#0f172a,stroke:#ef4444,color:#e2e8f0
 ```
 
-### Data Flow
+```
+apps/web            Next.js dashboard and API
+packages/core       URL and address checks, queue contract
+packages/database   Prisma schema, migrations, client, demo data
+packages/worker     Queue consumer, schedule, Lighthouse runner, filtering proxy
+docs                Project website (GitHub Pages)
+```
 
-```
-1. User submits URL via Dashboard or API
-2. API creates a PENDING audit record in PostgreSQL
-3. Job is queued in Redis (BullMQ) with the audit ID
-4. Available worker picks up the job
-5. Worker launches Puppeteer (headless Chrome)
-6. Lighthouse runs the audit and generates a JSON report
-7. Worker updates the audit record to COMPLETED with score
-8. Dashboard fetches and displays results with charts
-```
+Built with Next.js, React, Tailwind CSS, Recharts, BullMQ, Prisma, Puppeteer and Lighthouse.
 
 ---
 
-## 📡 API Reference
-
-### `POST /api/scan`
-
-Queue a new Lighthouse audit.
-
-**Request:**
-
-```json
-{
-    "url": "https://example.com",
-    "projectId": "existing-id-or-new",
-    "name": "My Website",
-    "frequency": "daily"
-}
-```
-
-| Field | Type | Required | Description |
-|-------|------|----------|-------------|
-| `url` | string | ✅ | URL to audit |
-| `projectId` | string | ✅ | Existing project ID or `"new"` to create one |
-| `name` | string | ❌ | Project name (auto-extracted from URL if omitted) |
-| `frequency` | string | ❌ | `"daily"` or `"weekly"` (default: `"daily"`) |
-
-**Success Response:**
-
-```json
-{
-    "success": true,
-    "message": "Scan queued",
-    "auditId": "clx1abc123...",
-    "projectId": "clx2def456..."
-}
-```
-
-**Error Responses:**
-
-| Status | Body | Description |
-|--------|------|-------------|
-| `400` | `{"error": "Missing url"}` | URL field missing |
-| `400` | `{"error": "Invalid URL"}` | Malformed URL |
-| `400` | `{"error": "Missing projectId"}` | Project ID missing |
-| `500` | `{"error": "Internal Server Error"}` | Queue or DB error |
-
----
-
-## 📂 Project Structure
-
-```
-perfpatrol/
-├── apps/
-│   └── web/                       # Next.js 14 Application
-│       ├── app/
-│       │   ├── api/scan/          # REST API endpoints
-│       │   │   └── route.ts       # POST /api/scan
-│       │   ├── dashboard/         # Dashboard pages
-│       │   │   ├── layout.tsx     # Sidebar + navigation
-│       │   │   ├── page.tsx       # Overview (stats, chart, activity)
-│       │   │   └── projects/
-│       │   │       └── page.tsx   # Projects listing
-│       │   ├── layout.tsx         # Root layout (dark mode)
-│       │   └── globals.css        # Design tokens
-│       ├── components/
-│       │   ├── ui/                # shadcn/ui components
-│       │   ├── add-project-modal.tsx
-│       │   └── performance-chart.tsx
-│       └── Dockerfile             # Production container
-├── packages/
-│   ├── database/                  # Prisma ORM Package
-│   │   ├── prisma/
-│   │   │   └── schema.prisma     # Database schema
-│   │   ├── seed.ts               # Demo data seeder
-│   │   └── index.ts              # Singleton client export
-│   └── worker/                    # BullMQ Worker Service
-│       ├── src/
-│       │   └── index.ts          # Queue consumer + Lighthouse
-│       └── Dockerfile            # Puppeteer-ready container
-├── .github/
-│   ├── workflows/ci.yml          # CI/CD pipeline
-│   ├── ISSUE_TEMPLATE/           # Bug & feature templates
-│   └── pull_request_template.md  # PR template
-├── docker-compose.yml            # Full stack orchestration
-├── .env.example                  # Environment template
-├── CONTRIBUTING.md               # Contribution guide
-├── SECURITY.md                   # Security policy
-├── CODE_OF_CONDUCT.md            # Community guidelines
-├── LICENSE                       # MIT License
-└── package.json                  # Monorepo root
-```
-
----
-
-## 🛠️ Tech Stack
-
-| Layer | Technology | Purpose |
-|-------|-----------|---------|
-| **Frontend** | Next.js 14 (App Router) | Server-rendered React dashboard |
-| **Styling** | Tailwind CSS + shadcn/ui | Dark-mode design system |
-| **Charts** | Recharts | Interactive performance trends |
-| **Icons** | Lucide React | Consistent icon library |
-| **API** | Next.js Route Handlers | RESTful scan endpoints |
-| **Queue** | BullMQ + Redis | Distributed job processing |
-| **Worker** | Node.js + TypeScript | Audit job consumer |
-| **Audit Engine** | Puppeteer + Lighthouse | Headless browser audits |
-| **Database** | PostgreSQL + Prisma | Typed ORM with migrations |
-| **CI/CD** | GitHub Actions | Automated testing pipeline |
-| **Orchestration** | Docker Compose | Multi-container deployment |
-
----
-
-## 🗃️ Database Schema
-
-```prisma
-model Project {
-    id        String        @id @default(uuid())
-    name      String
-    url       String
-    frequency String        @default("daily")
-    createdAt DateTime      @default(now())
-    updatedAt DateTime      @updatedAt
-    audits    AuditResult[]
-}
-
-model AuditResult {
-    id         String    @id @default(uuid())
-    projectId  String
-    project    Project   @relation(fields: [projectId], references: [id], onDelete: Cascade)
-    status     JobStatus @default(PENDING)
-    score      Int?
-    reportJson Json?
-    errorMsg   String?
-    createdAt  DateTime  @default(now())
-    updatedAt  DateTime  @updatedAt
-}
-
-enum JobStatus {
-    PENDING
-    PROCESSING
-    COMPLETED
-    FAILED
-}
-```
-
----
-
-##  Environment Variables
+## 🔧 Configuration
 
 | Variable | Default | Description |
 |----------|---------|-------------|
-| `DATABASE_URL` | `postgresql://perfpatrol:perfpatrol@localhost:5432/perfpatrol` | PostgreSQL connection string |
+| `DATABASE_URL` | – | PostgreSQL connection string (set by Docker Compose) |
 | `REDIS_URL` | `redis://localhost:6379` | Redis connection string |
-| `NEXT_PUBLIC_APP_URL` | `http://localhost:3000` | Public URL of the web app |
-| `WORKER_CONCURRENCY` | `2` | Number of concurrent audit jobs per worker |
-| `RATE_LIMIT_MAX` | `5` | Max jobs per rate limit window |
-| `RATE_LIMIT_DURATION` | `60000` | Rate limit window in milliseconds |
+| `PERFPATROL_PASSWORD` | – | Password for the dashboard and API. Without it a production server answers `503`; `npm run dev` is open |
+| `AUDIT_ALLOWED_PRIVATE_HOSTS` | – | Private hosts that may be audited anyway, such as `staging.internal,localhost:8080`. Set it for both the web app and the worker |
+| `WORKER_CONCURRENCY` | `2` | Audits that one worker runs at the same time. Audits that share a machine slow each other down; use `1` for the steadiest scores |
+| `RATE_LIMIT_MAX` / `RATE_LIMIT_DURATION` | `5` / `60000` | Most audits started per period (ms) |
+| `AUDIT_TIMEOUT` | `180000` | Longest an audit may take (ms) |
+| `CHROME_NO_SANDBOX` | – | `1` turns Chrome's sandbox off, for hosts where it cannot start |
 
----
+## 🔒 Security
+
+- Use HTTPS (a reverse proxy) when the app is reachable from outside your machine: Basic credentials are not encrypted by themselves. There is no limit on password attempts, so choose a long password.
+- Everyone with the password sees and can delete every project.
+- Audit targets must resolve to public addresses. The worker's Chrome sends all traffic through a proxy in the worker that checks every connection, so redirects, embedded content and DNS rebinding are covered too. Because of the proxy, HTTP/3 is not used in audits.
+- Each audit runs in its own process, without the database and Redis credentials in its environment.
+
+Please report vulnerabilities as described in [SECURITY.md](SECURITY.md).
 
 ## 🚢 Deployment
 
-### Vercel (Web App)
+The simplest way is Docker Compose on one server. The parts can also run separately with a shared `DATABASE_URL` and `REDIS_URL`:
 
-```bash
-# Install Vercel CLI
-npm i -g vercel
-
-# Deploy from apps/web
-cd apps/web && vercel
-```
-
-Set environment variables in the Vercel dashboard:
-- `DATABASE_URL` — Use a managed PostgreSQL (e.g., Supabase, Neon, Railway)
-- `REDIS_URL` — Use managed Redis (e.g., Upstash, Railway)
-
-### Railway / Render (Worker)
-
-Deploy the worker using the Dockerfile at `packages/worker/Dockerfile`. Set the same `DATABASE_URL` and `REDIS_URL` environment variables.
-
-### Docker (Full Stack)
-
-```bash
-docker-compose up -d --build
-```
+- **Web app**: `apps/web/Dockerfile`, or any Next.js host. Set `PERFPATROL_PASSWORD`, and run `npm run db:deploy` against the database first.
+- **Worker**: `packages/worker/Dockerfile`, with the repository root as build context. Chrome's sandbox needs the `SYS_ADMIN` capability; where the host does not offer it, set `CHROME_NO_SANDBOX=1`.
 
 ---
 
 ## 🤝 Contributing
 
-We welcome contributions! See [CONTRIBUTING.md](CONTRIBUTING.md) for guidelines.
+See [CONTRIBUTING.md](CONTRIBUTING.md).
 
-### Quick Start for Contributors
-
-1. **Fork** the repository
-2. **Create** a feature branch: `git checkout -b feat/amazing-feature`
-3. **Commit** your changes: `git commit -m "feat: add amazing feature"`
-4. **Push** to the branch: `git push origin feat/amazing-feature`
-5. **Open** a Pull Request
-
-### 🗺️ Roadmap
+## 🗺️ Roadmap
 
 - [ ] 📧 Email/Slack notifications for failed audits
-- [ ] ⏰ Scheduled (cron) scans with configurable cadence
-- [ ] 🔐 Authentication with NextAuth.js
-- [ ] 📱 Mobile-responsive dashboard
+- [ ] 🔐 User accounts with separate projects
 - [ ] 📄 PDF report generation and export
 - [ ] 🔌 WebSocket real-time job status updates
 - [ ] 🕷️ Multi-page crawl audit support

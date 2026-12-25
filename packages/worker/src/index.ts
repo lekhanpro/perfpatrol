@@ -72,7 +72,8 @@ const scheduleWorker = new Worker(
 );
 scheduleWorker.on('failed', (_job, error) => console.error('Schedule check failed:', error.message));
 
-const logError = (error: Error): void => console.error('Queue error:', error.message);
+const logError = (error: Error & { code?: string }): void =>
+    console.error('Queue error:', error.message || error.code);
 auditWorker.on('error', logError);
 scheduleWorker.on('error', logError);
 auditQueue.on('error', logError);

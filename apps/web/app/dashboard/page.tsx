@@ -41,7 +41,7 @@ export default async function DashboardPage() {
             </div>
 
             {/* Stats Grid */}
-            <section className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
+            <section className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-4">
                 <StatCard title="Avg Performance" value={averageScore === null ? '–' : String(averageScore)} sub={averageScore === null ? 'No data' : 'All completed audits'} icon={<TrendingUp className="h-4 w-4" />} iconColor="text-emerald-400" iconBg="bg-emerald-500/10" />
                 <StatCard title="Total Scans" value={String(totalScans)} sub="All time" icon={<Globe className="h-4 w-4" />} iconColor="text-blue-400" iconBg="bg-blue-500/10" />
                 <StatCard title="Critical Scores" value={String(criticalAudits)} sub="Audits below 50" icon={<AlertTriangle className="h-4 w-4" />} iconColor="text-rose-400" iconBg="bg-rose-500/10" />
@@ -49,7 +49,7 @@ export default async function DashboardPage() {
             </section>
 
             {/* Chart + Activity */}
-            <section className="grid gap-6 lg:grid-cols-7">
+            <section className="grid grid-cols-1 gap-6 lg:grid-cols-7">
                 <Card className="lg:col-span-4 border-slate-800/60 bg-slate-900/40 backdrop-blur-sm">
                     <CardHeader>
                         <div className="flex items-center justify-between">
