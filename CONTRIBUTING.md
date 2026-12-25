@@ -22,7 +22,7 @@ This project adheres to a [Code of Conduct](CODE_OF_CONDUCT.md). By participatin
 
 ### Prerequisites
 
-- **Node.js** ≥ 18
+- **Node.js** ≥ 22.19
 - **Docker** and **Docker Compose**
 - **Git**
 
@@ -37,13 +37,13 @@ cd perfpatrol
 npm install
 
 # 3. Copy environment variables
-cp .env.example .env
+cp .env.example .env   # then set PERFPATROL_PASSWORD
 
 # 4. Start infrastructure
-docker-compose up -d postgres redis
+docker compose up -d postgres redis
 
 # 5. Initialize the database
-cd packages/database && npx prisma migrate dev && cd ../..
+npm run db:deploy
 
 # 6. Start the dev server
 npm run dev
@@ -55,7 +55,8 @@ npm run dev
 
 ```
 perfpatrol/
-├── apps/web/          # Next.js 14 frontend + API
+├── apps/web/          # Next.js frontend + API
+├── packages/core/     # URL checks and queue contract
 ├── packages/worker/   # BullMQ audit worker
 └── packages/database/ # Prisma schema & client
 ```
@@ -67,16 +68,18 @@ perfpatrol/
 | `npm run dev` | Start the web app |
 | `npm run worker:dev` | Start the worker |
 | `npm run build` | Build the web app |
+| `npm test` | Run the tests |
+| `npm run typecheck` | Check types in all packages |
 | `npm run lint` | Run ESLint |
 | `npm run db:generate` | Regenerate Prisma client |
-| `npm run db:push` | Push schema changes |
+| `npm run db:migrate` | Create a migration after a schema change |
 
 ### Making Changes
 
 1. Create a feature branch from `main`
 2. Make your changes
 3. Write/update tests if applicable
-4. Ensure `npm run build` passes
+4. Ensure `npm run lint`, `npm run typecheck`, `npm test` and `npm run build` pass
 5. Commit using conventional commits
 6. Open a Pull Request
 
@@ -120,7 +123,7 @@ docs(readme): update deployment instructions
 2. **Link related issues** — use `Closes #123` syntax
 3. **Keep PRs focused** — one feature/fix per PR
 4. **Update documentation** — if your change affects user-facing behavior
-5. **Pass CI checks** — ensure build and lint pass
+5. **Pass CI checks** — lint, types, tests, build and the Docker Compose stack
 
 ### PR Size Guidelines
 

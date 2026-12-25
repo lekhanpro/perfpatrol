@@ -2,7 +2,7 @@
 
 import {
     Area, AreaChart, CartesianGrid, ResponsiveContainer,
-    Tooltip, XAxis, YAxis,
+    Tooltip, XAxis, YAxis, type TooltipContentProps,
 } from 'recharts';
 
 interface ChartDataPoint {
@@ -14,12 +14,12 @@ interface PerformanceChartProps {
     data: ChartDataPoint[];
 }
 
-function CustomTooltip({ active, payload, label }: any) {
+function CustomTooltip({ active, payload, label }: TooltipContentProps) {
     if (!active || !payload?.length) return null;
     return (
         <div className="bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 shadow-xl">
             <p className="text-xs text-slate-400 mb-1">{label}</p>
-            <p className="text-sm font-bold text-emerald-400">{payload[0].value}/100</p>
+            <p className="text-sm font-bold text-emerald-400">{payload[0]?.value}/100</p>
         </div>
     );
 }
@@ -27,7 +27,7 @@ function CustomTooltip({ active, payload, label }: any) {
 export function PerformanceChart({ data }: PerformanceChartProps) {
     if (!data.length) {
         return (
-            <div className="flex items-center justify-center h-full text-slate-500 text-sm">
+            <div className="flex items-center justify-center h-full text-slate-400 text-sm">
                 <div className="text-center">
                     <p className="text-lg mb-1">📊</p>
                     <p>No chart data yet.</p>
@@ -49,17 +49,17 @@ export function PerformanceChart({ data }: PerformanceChartProps) {
                 <CartesianGrid strokeDasharray="3 3" stroke="#1e293b" vertical={false} />
                 <XAxis
                     dataKey="date"
-                    tick={{ fill: '#64748b', fontSize: 11 }}
+                    tick={{ fill: '#94a3b8', fontSize: 11 }}
                     axisLine={{ stroke: '#1e293b' }}
                     tickLine={false}
                 />
                 <YAxis
                     domain={[0, 100]}
-                    tick={{ fill: '#64748b', fontSize: 11 }}
+                    tick={{ fill: '#94a3b8', fontSize: 11 }}
                     axisLine={{ stroke: '#1e293b' }}
                     tickLine={false}
                 />
-                <Tooltip content={<CustomTooltip />} />
+                <Tooltip content={CustomTooltip} />
                 <Area
                     type="monotone"
                     dataKey="score"

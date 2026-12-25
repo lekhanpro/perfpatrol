@@ -1,5 +1,3 @@
-version: '3.8'
-
 services:
   postgres:
     image: postgres:15-alpine
@@ -10,7 +8,7 @@ services:
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-perfpatrol}
       POSTGRES_DB: ${POSTGRES_DB:-perfpatrol}
     ports:
-      - '5432:5432'
+      - '127.0.0.1:5432:5432'
     volumes:
       - postgres_data:/var/lib/postgresql/data
     healthcheck:
@@ -24,7 +22,7 @@ services:
     container_name: perfpatrol-redis
     restart: unless-stopped
     ports:
-      - '6379:6379'
+      - '127.0.0.1:6379:6379'
     volumes:
       - redis_data:/data
     healthcheck:
@@ -32,6 +30,18 @@ services:
       interval: 10s
       timeout: 5s
       retries: 5
+
+  # Applies the database migrations, then exits.
+  migrate:
+    build:
+      context: .
+      dockerfile: apps/web/Dockerfile
+      target: migrate
+    environment:
+      DATABASE_URL: &database_url postgresql://${POSTGRES_USER:-perfpatrol}:${POSTGRES_PASSWORD:-perfpatrol}@postgres:5432/${POSTGRES_DB:-perfpatrol}?schema=public
+    depends_on:
+      postgres:
+        condition: service_healthy
 
   web:
     build:
@@ -42,12 +52,13 @@ services:
     ports:
       - '3000:3000'
     environment:
-      DATABASE_URL: postgresql://${POSTGRES_USER:-perfpatrol}:${POSTGRES_PASSWORD:-perfpatrol}@postgres:5432/${POSTGRES_DB:-perfpatrol}?schema=public
+      DATABASE_URL: *database_url
       REDIS_URL: redis://redis:6379
-      NEXT_PUBLIC_APP_URL: ${NEXT_PUBLIC_APP_URL:-http://localhost:3000}
+      PERFPATROL_PASSWORD: ${PERFPATROL_PASSWORD:?Set PERFPATROL_PASSWORD in .env}
+      AUDIT_ALLOWED_PRIVATE_HOSTS: ${AUDIT_ALLOWED_PRIVATE_HOSTS:-}
     depends_on:
-      postgres:
-        condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
       redis:
         condition: service_healthy
 
@@ -58,14 +69,20 @@ services:
     container_name: perfpatrol-worker
     restart: unless-stopped
     environment:
-      DATABASE_URL: postgresql://${POSTGRES_USER:-perfpatrol}:${POSTGRES_PASSWORD:-perfpatrol}@postgres:5432/${POSTGRES_DB:-perfpatrol}?schema=public
+      DATABASE_URL: *database_url
       REDIS_URL: redis://redis:6379
       WORKER_CONCURRENCY: ${WORKER_CONCURRENCY:-2}
+      RATE_LIMIT_MAX: ${RATE_LIMIT_MAX:-5}
+      RATE_LIMIT_DURATION: ${RATE_LIMIT_DURATION:-60000}
+      AUDIT_TIMEOUT: ${AUDIT_TIMEOUT:-180000}
+      AUDIT_ALLOWED_PRIVATE_HOSTS: ${AUDIT_ALLOWED_PRIVATE_HOSTS:-}
     depends_on:
-      postgres:
-        condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
       redis:
         condition: service_healthy
+    init: true
+    # Chrome needs this to create its sandbox.
     cap_add:
       - SYS_ADMIN
 

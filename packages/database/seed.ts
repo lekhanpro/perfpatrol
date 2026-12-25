@@ -1,6 +1,6 @@
-import { PrismaClient, JobStatus } from '@prisma/client';
+import { JobStatus, getPrisma } from './index';
 
-const prisma = new PrismaClient();
+const prisma = getPrisma();
 
 async function main(): Promise<void> {
     console.log('🌱 Seeding database...');
@@ -48,6 +48,9 @@ async function main(): Promise<void> {
     ];
 
     for (const { project, scores } of demoScores) {
+        // Start again on every run, so that seeding twice does not double the history.
+        await prisma.auditResult.deleteMany({ where: { projectId: project.id } });
+
         for (let i = 0; i < scores.length; i++) {
             const date = new Date(now);
             date.setDate(date.getDate() - (6 - i));
